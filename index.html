@@ -171,6 +171,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;background-ima
 .guide ol{margin:10px 0 0;padding-left:22px}
 .guide ol li{margin:4px 0}
 .gmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.disclaimer{margin:8px 0 14px;padding:12px 14px;border-left:4px solid var(--coral);background:var(--card);border-radius:0 10px 10px 0;font-size:15px}
 .form{display:grid;gap:10px}
 .form label{display:grid;gap:4px;font-weight:600;font-size:14px}
 </style>
@@ -179,6 +180,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;background-ima
     <h2 style="font-size:28px">How-to guides</h2>
     <button class="btn" id="addGuide" hidden>Add a guide</button>
   </div>
+  <p class="disclaimer">These guides are for reference only. Only carry out tasks you have been officially trained to do. If you're unsure about anything or have any questions, just ask the duty manager.</p>
   <input class="search" id="q" type="search" placeholder="Search guides, e.g. pool cover" aria-label="Search guides">
   <div id="gform"></div>
   <div id="guides"><p class="muted">Loading guides…</p></div>
