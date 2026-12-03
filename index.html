@@ -130,8 +130,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;background-ima
     <h2 id="shiftTitle" style="font-size:26px">Opening checklist</h2>
     <div class="gauge"><div class="num" id="shiftNum">0<span>/9</span></div><div class="meter"><i id="shiftMeter" style="width:0"></i></div></div>
     <ul class="ticks" id="shiftList"></ul>
-    <label for="shiftNotes"><h3 style="font-size:18px;margin-top:14px">Shift notes</h3><span class="muted">Pool test results, issues, anything to hand over.</span></label>
-    <textarea id="shiftNotes" style="margin-top:8px"></textarea>
     <div class="row" style="margin-top:12px;justify-content:space-between">
       <span class="muted" id="shiftDone"></span>
       <button class="btn" id="completeBtn">Mark shift complete</button>
@@ -191,6 +189,7 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mute);font-weight:600}
 td.n{text-align:right;white-space:nowrap}
+#teamBody td:first-child{white-space:nowrap}
 </style>
 <section class="view" id="v-team">
   <div class="row" style="justify-content:space-between;margin-top:8px">
@@ -235,7 +234,7 @@ const STAGES=[['shown','Shown'],['practised','Practised'],['competent','Competen
 const AREAS=['Opening','Mid-shift','Closing','Pool and spa','Safety','Other'];
 const ALLTASKS=[...SHIFTS.open.items,...SHIFTS.mid.items,...SHIFTS.close.items];
 
-const S={db:null,user:null,uid:null,mgr:false,myName:'',view:'shifts',type:'open',date:today(),shift:{done:{},notes:''},unsubShift:null,staff:null,who:null,whoName:'',tdoc:null,team:[],roster:null,procs:null,delMember:null,pinFor:null,unsubStaff:null,recent:[],edit:null,gEdit:null,delAsk:null};
+const S={db:null,user:null,uid:null,mgr:false,myName:'',view:'shifts',type:'open',date:today(),shift:{done:{}},unsubShift:null,staff:null,who:null,whoName:'',tdoc:null,team:[],roster:null,procs:null,delMember:null,pinFor:null,unsubStaff:null,recent:[],edit:null,gEdit:null,delAsk:null};
 
 function status(m,bad){const s=$('#status');s.textContent=m||'';s.classList.toggle('bad',!!bad)}
 function errMsg(e){const c=e&&e.code;if(c==='invalid_argument')return'Not saved – this page could not store that change. Try again or tell a manager.';if(c==='quota_exceeded')return'Not saved – storage is full. Ask a manager to tidy old records.';if(c==='revoked')return'Access to this page changed. Reload to continue.';return'Not saved – '+((e&&e.message)||'connection problem, try again.')}
@@ -259,7 +258,7 @@ addEventListener('hashchange',go);
 
 /* ---------- shifts ---------- */
 const shiftPath=()=>'staff/'+S.uid+'/shifts/'+S.date+'_'+S.type;
-function shiftBody(){return{date:S.date,type:S.type,done:S.shift.done||{},notes:S.shift.notes||'',completedAt:S.shift.completedAt||null}}
+function shiftBody(){return{date:S.date,type:S.type,done:S.shift.done||{},completedAt:S.shift.completedAt||null}}
 function renderShift(){const sh=SHIFTS[S.type],done=S.shift.done||{},n=sh.items.filter(([id])=>done[id]).length;
  document.querySelectorAll('#shiftSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===S.type));
  $('#shiftDate').value=S.date;
@@ -267,19 +266,17 @@ function renderShift(){const sh=SHIFTS[S.type],done=S.shift.done||{},n=sh.items.
  $('#shiftNum').innerHTML=n+'<span>/'+sh.items.length+'</span>';
  $('#shiftMeter').style.width=(n/sh.items.length*100)+'%';
  $('#shiftList').innerHTML=sh.items.map(([id,t])=>`<li><button class="tick${done[id]?' done':''}" data-tick="${id}" aria-pressed="${!!done[id]}"><span class="box"></span><span class="lbl">${esc(t)}</span>${done[id]?`<time>${esc(done[id])}</time>`:''}</button></li>`).join('');
- const ta=$('#shiftNotes');if(document.activeElement!==ta)ta.value=S.shift.notes||'';
  $('#shiftDone').textContent=S.shift.completedAt?'Marked complete at '+S.shift.completedAt:(n===sh.items.length?'All tasks ticked.':'');
  $('#completeBtn').textContent=S.shift.completedAt?'Shift complete ✓':'Mark shift complete';
  $('#completeBtn').disabled=!S.db||!!S.shift.completedAt}
-function subShift(){if(S.unsubShift)S.unsubShift();S.shift={done:{},notes:''};renderShift();if(!S.db||!S.uid)return;const p=shiftPath();
- S.unsubShift=S.db.doc(p).onSnapshot(sn=>{if(savers[p]&&savers[p].pending)return;const d=sn.exists?clone(sn.data()):{};S.shift={done:d.done||{},notes:d.notes||'',completedAt:d.completedAt||null};renderShift()},e=>status(errMsg(e),true))}
+function subShift(){if(S.unsubShift)S.unsubShift();S.shift={done:{}};renderShift();if(!S.db||!S.uid)return;const p=shiftPath();
+ S.unsubShift=S.db.doc(p).onSnapshot(sn=>{if(savers[p]&&savers[p].pending)return;const d=sn.exists?clone(sn.data()):{};S.shift={done:d.done||{},completedAt:d.completedAt||null};renderShift()},e=>status(errMsg(e),true))}
 async function loadRecent(){if(!S.db||!S.uid)return;try{const q=await S.db.collection('staff/'+S.uid+'/shifts').orderBy('date','desc').limit(10).get();S.recent=q.docs.map(d=>d.data());renderRecent('#recent',S.recent)}catch(e){}}
 function renderRecent(sel,rows){const el=$(sel);if(!rows.length){el.innerHTML='<li class="muted">No shifts saved yet.</li>';return}
- el.innerHTML=rows.map(r=>{const sh=SHIFTS[r.type];if(!sh)return'';const n=sh.items.filter(([id])=>r.done&&r.done[id]).length;return`<li><span><b>${esc(fmtD(r.date))}</b> · ${esc(sh.name)}${r.notes?`<br><span class="muted">${esc(r.notes)}</span>`:''}</span><span class="pill${n<sh.items.length?' todo':''}">${n}/${sh.items.length}${r.completedAt?' · done '+esc(r.completedAt):''}</span></li>`}).join('')}
+ el.innerHTML=rows.map(r=>{const sh=SHIFTS[r.type];if(!sh)return'';const n=sh.items.filter(([id])=>r.done&&r.done[id]).length;return`<li><span><b>${esc(fmtD(r.date))}</b> · ${esc(sh.name)}</span><span class="pill${n<sh.items.length?' todo':''}">${n}/${sh.items.length}${r.completedAt?' · done '+esc(r.completedAt):''}</span></li>`}).join('')}
 $('#shiftSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.type=b.dataset.type;subShift()});
 $('#shiftDate').addEventListener('change',e=>{if(e.target.value){S.date=e.target.value;subShift()}});
 $('#shiftList').addEventListener('click',e=>{const b=e.target.closest('[data-tick]');if(!b)return;if(!S.db){status('Not connected to the database – ticks are not being saved.',true)}const id=b.dataset.tick;S.shift.done=S.shift.done||{};if(S.shift.done[id])delete S.shift.done[id];else S.shift.done[id]=nowHM();renderShift();if(S.db)saveSet(shiftPath(),shiftBody(),400)});
-$('#shiftNotes').addEventListener('input',e=>{S.shift.notes=e.target.value;if(S.db)saveSet(shiftPath(),shiftBody(),900)});
 $('#completeBtn').addEventListener('click',async()=>{if(!S.db)return;S.shift.completedAt=nowHM();renderShift();saveSet(shiftPath(),shiftBody(),0);const sh=SHIFTS[S.type];const n=sh.items.filter(([id])=>S.shift.done[id]).length;await upd('staff/'+S.uid,{lastShift:{date:S.date,type:S.type,done:n,total:sh.items.length}});setTimeout(loadRecent,800)});
 
 /* ---------- training ---------- */
@@ -295,14 +292,13 @@ function renderTraining(){const d=S.tdoc;
  const c=signed?{comp:ALLTASKS.length,ind:IND.length,q:QUAL.length}:counts(d),tot=ALLTASKS.length,E=S.edit;
  const box=(lbl,n,t)=>`<div><span class="muted">${lbl}</span><b>${n}/${t}</b><div class="meter"><i style="width:${n/t*100}%"></i></div></div>`;
  $('#tsum').innerHTML=box('Tasks competent',c.comp,tot)+box('Induction',c.ind,IND.length)+box('Qualifications',c.q,QUAL.length);
- const notesCard=`<div class="card"><h3 style="font-size:20px">Manager notes and further practice</h3>${S.mgr?`<p class="muted">Agreed actions, owners and review dates. Saved when you click away.</p><textarea id="mgrNotes">${esc(d.notes||'')}</textarea>`:`<p style="white-space:pre-wrap">${esc(d.notes||'')||'<span class="muted">No notes from your manager yet.</span>'}</p>`}</div>`;
- if(signed){$('#tbody').innerHTML=`<div class="card"><h3 style="font-size:22px">Fully signed off <span class="pill">Complete</span></h3><p style="margin:8px 0 0">Induction, all qualifications and every opening, mid-shift and closing task are signed off as competent. There is nothing more to complete.</p></div>`+notesCard;return}
+ if(signed){$('#tbody').innerHTML=`<div class="card"><h3 style="font-size:22px">Fully signed off <span class="pill">Complete</span></h3><p style="margin:8px 0 0">Induction, all qualifications and every opening, mid-shift and closing task are signed off as competent. There is nothing more to complete.</p></div>`;return}
  const t=d.training||{},ind=d.induction||{},q=d.quals||{};
  const isE=(k,id,st)=>E&&E.kind===k&&E.id===id&&E.st===st;
  let h=`<div class="card"><h3 style="font-size:20px">Induction and compliance</h3>`+IND.map(([id,txt,tm])=>{const v=ind[id]&&ind[id].d?ind[id]:null;return`<div class="trow"><p>${esc(txt)} <span class="muted">· ${esc(tm)}</span></p><div class="chips">${stageChip('ind',id,'x','Completed',v,false)}</div>${isE('ind',id,'x')?editorHtml('ind',id,'x',v):''}</div>`}).join('')+`</div>`;
  h+=`<div class="card"><h3 style="font-size:20px">Qualifications</h3>`+QUAL.map(([id,txt,tm])=>{const v=q[id]&&q[id].d?q[id]:null;return`<div class="trow"><p>${esc(txt)} <span class="muted">· ${esc(tm)}</span>${v&&v.cert?' <span class="pill">Certificate on file</span>':''}</p><div class="chips">${stageChip('q',id,'x','Achieved',v,false)}</div>${isE('q',id,'x')?editorHtml('q',id,'x',v):''}</div>`}).join('')+`</div>`;
  for(const k of ['open','mid','close']){h+=`<div class="card"><h3 style="font-size:20px">${SHIFTS[k].name} tasks</h3>`+SHIFTS[k].items.map(([id,txt])=>{const r=t[id]||{};return`<div class="trow"><p>${esc(txt)}</p><div class="chips">${STAGES.map(([st,lb])=>stageChip('t',id,st,lb,r[st]&&r[st].d?r[st]:null,st==='competent'&&!S.mgr)).join('')}</div>${STAGES.map(([st])=>isE('t',id,st)?editorHtml('t',id,st,r[st]&&r[st].d?r[st]:null):'').join('')}</div>`}).join('')+`</div>`}
- $('#tbody').innerHTML=h+notesCard}
+ $('#tbody').innerHTML=h}
 $('#v-training').addEventListener('click',async e=>{
  if(e.target.closest('[data-back]')){S.who=null;S.tdoc=S.staff;S.edit=null;location.hash='#team';return}
  const ch=e.target.closest('[data-ed]');if(ch){const[kind,id,st]=ch.dataset.ed.split('|');S.edit=(S.edit&&S.edit.kind===kind&&S.edit.id===id&&S.edit.st===st)?null:{kind,id,st};renderTraining();const f=$('#edI');if(f)f.focus();return}
@@ -311,7 +307,6 @@ $('#v-training').addEventListener('click',async e=>{
  const{kind,id,st}=S.edit;let val=null;if(save){const dd=$('#edD').value||today(),ii=$('#edI').value.trim();val=kind==='q'?{d:dd,a:ii,cert:$('#edC').checked}:{d:dd,i:ii}}
  const patch=kind==='t'?{training:{[id]:{[st]:val}}}:kind==='ind'?{induction:{[id]:val}}:{quals:{[id]:val}};
  merge(S.tdoc,patch);S.edit=null;renderTraining();await upd(tpath(),patch)});
-$('#v-training').addEventListener('change',e=>{if(e.target.id==='mgrNotes'&&S.tdoc){S.tdoc.notes=e.target.value;upd(tpath(),{notes:e.target.value})}});
 
 /* ---------- how-to ---------- */
 function renderGuides(){const el=$('#guides');$('#addGuide').hidden=!S.mgr;
@@ -353,7 +348,7 @@ $('#addMember').addEventListener('click',async()=>{const name=$('#newName').valu
  let id=slug(name),n=2;while(rosterOf(id))id=slug(name)+'-'+n++;
  try{await S.db.doc('roster/'+id).set({name,username:user,role,signedOff:false,order:Date.now(),pinHash:await hashPin(user,pin)});['#newName','#newUser','#newPin'].forEach(s=>$(s).value='');status(name+' added – username '+user)}catch(e){status(errMsg(e),true)}});
 $('#v-team').addEventListener('click',async e=>{const t=e.target;
- const tr=t.closest('[data-tr]');if(tr){const r=rosterOf(tr.dataset.tr);let m=recOf(r.id);if(!m){m={id:r.id,training:{},induction:{},quals:{},notes:''};try{await S.db.doc('staff/'+r.id).set({training:{},induction:{},quals:{},notes:''});S.team.push(m)}catch(err){status(errMsg(err),true);return}}S.who=r.id;S.whoName=r.name;S.tdoc=m;S.edit=null;location.hash='#training';return}
+ const tr=t.closest('[data-tr]');if(tr){const r=rosterOf(tr.dataset.tr);let m=recOf(r.id);if(!m){m={id:r.id,training:{},induction:{},quals:{}};try{await S.db.doc('staff/'+r.id).set({training:{},induction:{},quals:{}});S.team.push(m)}catch(err){status(errMsg(err),true);return}}S.who=r.id;S.whoName=r.name;S.tdoc=m;S.edit=null;location.hash='#training';return}
  const sh=t.closest('[data-sh]');if(sh){const r=rosterOf(sh.dataset.sh);$('#teamShifts').innerHTML=`<h2 class="h2">${esc(r.name)} – recent shifts</h2><ul class="list" id="tsList"><li class="muted">Loading…</li></ul>`;try{const q=await S.db.collection('staff/'+r.id+'/shifts').orderBy('date','desc').limit(20).get();renderRecent('#tsList',q.docs.map(d=>d.data()))}catch(err){status(errMsg(err),true)}return}
  const so=t.closest('[data-so]');if(so){const r=rosterOf(so.dataset.so);try{await S.db.doc('roster/'+r.id).update({signedOff:!r.signedOff});status(r.name+(r.signedOff?' marked as a new starter':' marked fully signed off'))}catch(err){status(errMsg(err),true)}return}
  const pb=t.closest('[data-pin]');if(pb){S.pinFor=pb.dataset.pin;renderTeam();const f=$('#resetPin');if(f)f.focus();return}
@@ -375,7 +370,7 @@ async function login(e){e.preventDefault();const msg=$('#loginMsg');if(Date.now(
 function startAs(r){S.uid=r.id;S.mgr=r.role==='manager';S.who=null;S.edit=null;S.staff=null;S.tdoc=null;
  $('#teamTab').hidden=!S.mgr;$('#trainTab').hidden=S.mgr;setWho();showApp(true);
  if(S.unsubStaff)S.unsubStaff();let made=false;
- S.unsubStaff=S.db.doc('staff/'+r.id).onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata.fromCache&&!made){made=true;S.db.doc('staff/'+r.id).set({training:{},induction:{},quals:{},notes:''}).catch(e=>status(errMsg(e),true))}return}
+ S.unsubStaff=S.db.doc('staff/'+r.id).onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata.fromCache&&!made){made=true;S.db.doc('staff/'+r.id).set({training:{},induction:{},quals:{}}).catch(e=>status(errMsg(e),true))}return}
   S.staff=clone(sn.data());if(!S.who&&!S.edit)S.tdoc=S.staff;if(S.view==='training'&&!S.edit)renderTraining()},e=>status(errMsg(e),true));
  location.hash=S.mgr?'#team':'#shifts';subShift();loadRecent();go()}
 function logout(){store.set(null);if(S.unsubStaff)S.unsubStaff();if(S.unsubShift)S.unsubShift();Object.assign(S,{uid:null,mgr:false,who:null,staff:null,tdoc:null,team:[],recent:[],edit:null});$('#who').innerHTML='';$('#teamShifts').innerHTML='';showApp(false);$('#lu').value='';$('#lu').focus()}
