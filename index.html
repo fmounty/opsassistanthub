@@ -29,7 +29,7 @@ h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
-.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,14px)}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -205,6 +205,7 @@ th{white-space:nowrap}
 .btn.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:9px}
 td.acts{white-space:nowrap;text-align:right}
 td.acts .btn{margin-left:6px}
+.tscroll{overflow-x:auto}@media(max-width:600px){.tscroll{overflow:visible}}
 tr.manage td{background:var(--okbg);border-radius:10px}
 @media(max-width:600px){tr.manage td{padding:10px!important}tr.manage td::before{display:none}td.acts{text-align:start;white-space:normal}td.acts .btn{margin:4px 6px 0 0}}
 </style>
@@ -217,11 +218,11 @@ tr.manage td{background:var(--okbg);border-radius:10px}
   <h3 class="h2">Managers</h3>
   <div class="card"><ul class="list" id="mgrList" style="margin:0"><li class="muted">Loading…</li></ul></div>
   <h3 class="h2">Operations Assistants</h3>
-  <div class="card"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Training</th><th>Last shift</th><th></th></tr></thead><tbody id="teamBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody></table></div>
+  <div class="card"><div class="tscroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Training</th><th>Last shift</th><th></th></tr></thead><tbody id="teamBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody></table></div></div>
   <div class="card form">
     <h3 style="font-size:20px">Add a team member</h3>
     <p class="muted" style="margin:0">New Operations Assistants start as new starters and work through the full training record.</p>
-    <div class="row"><input type="text" id="newName" maxlength="60" placeholder="Name, e.g. Sam T" aria-label="Name" style="flex:1 1 180px"><input type="text" id="newUser" maxlength="30" placeholder="Username" aria-label="Username" autocapitalize="off" style="flex:1 1 140px"><input type="password" id="newPin" inputmode="numeric" maxlength="5" placeholder="5-digit PIN" aria-label="PIN" style="flex:0 1 140px"><select id="newRole" aria-label="Role"><option value="assistant">Operations Assistant</option><option value="manager">Manager</option></select><button class="btn" id="addMember">Add</button></div>
+    <div class="row"><input type="text" id="newName" maxlength="60" placeholder="Name, e.g. Sam T" aria-label="Name" style="flex:1 1 180px"><input type="text" id="newUser" autocomplete="off" data-1p-ignore data-lpignore="true" maxlength="30" placeholder="Username" aria-label="Username" autocapitalize="off" style="flex:1 1 140px"><input type="password" id="newPin" autocomplete="off" data-1p-ignore data-lpignore="true" inputmode="numeric" maxlength="5" placeholder="5-digit PIN" aria-label="PIN" style="flex:0 1 140px"><select id="newRole" aria-label="Role"><option value="assistant">Operations Assistant</option><option value="manager">Manager</option></select><button class="btn" id="addMember">Add</button></div>
   </div>
   <div id="teamShifts"></div>
 </section>
@@ -352,7 +353,7 @@ function renderTeam(){if(S.view!=='team')return;const R=S.roster;
  if(!R){$('#mgrList').innerHTML='<li class="muted">Loading…</li>';return}
  const mgrs=R.filter(r=>r.role==='manager'),ops=R.filter(r=>r.role!=='manager');
  const del=r=>r.id===S.uid?'':S.delMember===r.id?`<button class="btn warn sm" data-mdelok="${esc(r.id)}">Confirm remove</button>`:`<button class="btn ghost sm" data-mdel="${esc(r.id)}">Remove</button>`;
- const pinBtn=r=>S.pinFor===r.id?`<span class="row" style="gap:6px"><input type="password" inputmode="numeric" maxlength="5" id="resetPin" placeholder="New 5-digit PIN" aria-label="New PIN for ${esc(r.name)}" style="width:150px;min-height:36px;padding:6px 10px"><button class="btn sm" data-pinok="${esc(r.id)}">Save PIN</button></span>`:`<button class="btn ghost sm" data-pin="${esc(r.id)}">Reset PIN</button>`;
+ const pinBtn=r=>S.pinFor===r.id?`<span class="row" style="gap:6px"><input type="password" inputmode="numeric" maxlength="5" id="resetPin" autocomplete="off" data-1p-ignore data-lpignore="true" placeholder="New 5-digit PIN" aria-label="New PIN for ${esc(r.name)}" style="width:150px;min-height:36px;padding:6px 10px"><button class="btn sm" data-pinok="${esc(r.id)}">Save PIN</button></span>`:`<button class="btn ghost sm" data-pin="${esc(r.id)}">Reset PIN</button>`;
  $('#mgrList').innerHTML=mgrs.length?mgrs.map(r=>`<li><span><b>${esc(r.name)}</b> <span class="muted">· ${esc(r.username||'')}</span></span><span class="row" style="gap:6px"><span class="pill">Full overview</span>${pinBtn(r)}${del(r)}</span></li>`).join(''):'<li class="muted">No managers listed.</li>';
  $('#teamBody').innerHTML=ops.length?ops.map(r=>{const m=recOf(r.id),c=counts(m),ls=m&&m.lastShift;
   const tr=r.signedOff?'<span class="pill">Fully signed off</span>':`<span class="pill todo">New starter</span><br><span class="muted">${c.comp}/${ALLTASKS.length} tasks · ${c.ind}/${IND.length} induction · ${c.q}/${QUAL.length} quals</span>`;
