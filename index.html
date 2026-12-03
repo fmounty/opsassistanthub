@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ops Assistant Hub</title>
-<meta name="app-version" content="202612032342">
+<meta name="app-version" content="202612032344">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -232,8 +232,9 @@ td.acts .btn{margin-left:6px}
  .who .me{display:flex;gap:8px;align-items:baseline;text-align:left}
 }
 
-tr.manage td{background:var(--okbg);border-radius:10px}
-@media(max-width:600px){tr.manage td{padding:10px!important}tr.manage td::before{display:none}td.acts{text-align:start;white-space:normal}td.acts .btn{margin:4px 6px 0 0}}
+tr.manage td{background:var(--okbg);border-radius:12px;padding:14px 16px}
+tr.manage .row{gap:10px!important}
+@media(max-width:600px){tr.manage td{padding:16px!important}tr.manage td::before{display:none}td.acts{text-align:start;white-space:normal}td.acts .btn{margin:4px 6px 0 0}}
 </style>
 <section class="view" id="v-team">
   <div class="row" style="justify-content:space-between;margin-top:8px">
@@ -254,9 +255,9 @@ tr.manage td{background:var(--okbg);border-radius:10px}
 </section>
 </main>
 
-<script src="config.js?v=202612032342"></script>
+<script src="config.js?v=202612032344"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="db.js?v=202612032342"></script>
+<script src="db.js?v=202612032344"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
