@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ops Assistant Hub</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -39,7 +39,7 @@ button{cursor:pointer}
 <body>
 
 <style>
-.bar{background:linear-gradient(160deg,#0e4a4f 0%,var(--deep) 55%,#082e31 100%);color:#eaf8f8;position:relative}
+.bar{background:linear-gradient(160deg,#0e4a4f 0%,var(--deep) 55%,#082e31 100%);color:#eaf8f8;position:relative;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 .bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(90deg,#7fdde2 0 18px,#eaf8f8 18px 36px,#ff7a5c 36px 54px,#eaf8f8 54px 72px);opacity:.9}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 18px}
 body.out .top{padding-bottom:28px}
