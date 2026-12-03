@@ -433,7 +433,7 @@ showApp(false);
 const mine=document.querySelector('meta[name=app-version]').content;let checking=false,last=0;
 async function check(){if(checking||Date.now()-last<60000)return;checking=true;last=Date.now();
  try{const r=await fetch('./index.html?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/name="app-version" content="([^"]+)"/);
-  if(m&&m[1]!==mine)location.replace('./?v='+m[1]+location.hash)}catch(e){}finally{checking=false}}
+  if(m&&m[1]!==mine&&new URLSearchParams(location.search).get('v')!==m[1])location.replace('./?v='+m[1]+location.hash)}catch(e){}finally{checking=false}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
 addEventListener('pageshow',check);check();
 }
