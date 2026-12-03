@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ops Assistant Hub</title>
+<meta name="app-version" content="202612032338">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -244,9 +245,9 @@ tr.manage td{background:var(--okbg);border-radius:10px}
 </section>
 </main>
 
-<script src="config.js"></script>
+<script src="config.js?v=202612032338"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="db.js"></script>
+<script src="db.js?v=202612032338"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -424,6 +425,17 @@ showApp(false);
   else if(S.uid&&!rosterOf(S.uid))logout();else{setWho();renderTeam();if(S.view==='training'&&!S.edit)renderTraining()}},e=>{clearTimeout(timer);$('#loginMsg').textContent=errMsg(e)});
  db.collection('procedures').onSnapshot(q=>{S.procs=q.docs.map(d=>Object.assign({id:d.id},clone(d.data()))).sort((a,b)=>(a.order||0)-(b.order||0));if(S.view==='howto')renderGuides()},e=>status(errMsg(e),true));
 })();
+}
+</script>
+<script>
+/* Auto-update: when the app is opened or brought back to the front, check for a newer version and load it. */
+{
+const mine=document.querySelector('meta[name=app-version]').content;let checking=false,last=0;
+async function check(){if(checking||Date.now()-last<60000)return;checking=true;last=Date.now();
+ try{const r=await fetch('./index.html?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/name="app-version" content="([^"]+)"/);
+  if(m&&m[1]!==mine)location.replace('./?v='+m[1]+location.hash)}catch(e){}finally{checking=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+addEventListener('pageshow',check);check();
 }
 </script>
 </body>
