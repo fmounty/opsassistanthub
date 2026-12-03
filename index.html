@@ -206,6 +206,22 @@ th{white-space:nowrap}
 td.acts{white-space:nowrap;text-align:right}
 td.acts .btn{margin-left:6px}
 .tscroll{overflow-x:auto}@media(max-width:600px){.tscroll{overflow:visible}}
+@media(max-width:600px){
+ #teamBody tr:not(.manage){display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:4px;padding:14px 0}
+ #teamBody td{padding:0!important;border:0}
+ #teamBody td::before{display:none}
+ #teamBody td:nth-child(1){font-size:16px}
+ #teamBody td:nth-child(2){color:var(--mute);align-self:center;font-size:14px}
+ #mgrList .pill{display:none}
+ #teamBody td:nth-child(3),#teamBody td:nth-child(4),#teamBody td:nth-child(5){grid-column:1/-1}
+ #teamBody td:nth-child(4){font-size:14px;color:var(--mute)}
+ #teamBody td:nth-child(4)::before{display:inline;content:"Last shift: ";float:none;width:auto;margin:0}
+ #teamBody td.acts{margin-top:6px}
+ #teamBody td.acts .btn{margin:0 6px 0 0}
+ #teamBody tr.manage{display:block;margin-bottom:10px}
+ #mgrList li{align-items:center}
+ .top{gap:10px}.who{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.who b{display:inline}
+}
 tr.manage td{background:var(--okbg);border-radius:10px}
 @media(max-width:600px){tr.manage td{padding:10px!important}tr.manage td::before{display:none}td.acts{text-align:start;white-space:normal}td.acts .btn{margin:4px 6px 0 0}}
 </style>
