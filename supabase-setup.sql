@@ -17,6 +17,10 @@ drop policy if exists "hub write" on public.docs;
 create policy "hub read"  on public.docs for select to anon, authenticated using (true);
 create policy "hub write" on public.docs for all    to anon, authenticated using (true) with check (true);
 
+-- Let the web page reach the table through Supabase's Data API
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.docs to anon, authenticated;
+
 -- Live updates between devices
 alter table public.docs replica identity full;
 do $$ begin
