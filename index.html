@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ops Assistant Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical shift tool – big targets, plain words, works one-handed on a phone poolside.
+   IDEA: the laminated duty clipboard at the ops desk, made live.
+   PICTURE: the working checklist itself, with a large progress meter like a lane gauge.
+   COLOUR and TYPE: deep pool teal ground for the header, aqua support, coral accent for "to do"; Outfit + Inter.
+   LAYOUT: app bar + menu row, one column of content up to 860px, stacked on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f8f8,#0a1a1c);--card:light-dark(#fff,#112629);--ink:light-dark(#0c2426,#e4f1f0);--mute:light-dark(#4d6668,#9bb7b8);--line:light-dark(#d5e4e4,#24403f);--teal:light-dark(#0d6b70,#47c3c9);--deep:#0b3c40;--aqua:#7fdde2;--coral:light-dark(#d9482a,#ff7a5c);--ok:light-dark(#0d6b70,#5fd3d8);--okbg:light-dark(#e1f3f3,#123638)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.bar{background:linear-gradient(160deg,#0e4a4f 0%,var(--deep) 55%,#082e31 100%);color:#eaf8f8;position:relative}
+.bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(90deg,#7fdde2 0 18px,#eaf8f8 18px 36px,#ff7a5c 36px 54px,#eaf8f8 54px 72px);opacity:.9}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 18px}
+body.out .top{padding-bottom:28px}
+.brand{display:flex;align-items:center;gap:14px}
+.mark{flex:none;width:48px;height:48px;border-radius:14px;background:#7fdde2;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.mark svg{width:30px;height:30px}
+.top h1{font-size:clamp(22px,3.6vw,30px);font-weight:700;letter-spacing:-.01em}
+.top small{display:block;font:500 14px Inter,sans-serif;color:#a9dfe2;margin-top:4px;letter-spacing:0}
+.who{font-size:14px;text-align:right;color:#cfe9ea}
+.who b{display:block;color:#fff;font-weight:600}
+nav{display:flex;gap:6px;padding:0 0 6px;overflow-x:auto}
+nav a{flex:none;color:#cfe9ea;text-decoration:none;font-weight:600;padding:12px 16px;border-radius:12px 12px 0 0;min-height:44px}
+nav a:hover{color:#fff}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.status{font-size:14px;color:var(--mute);min-height:22px;padding:10px 0 0}
+.status.bad{color:var(--coral);font-weight:600}
+@media(max-width:600px){.top{flex-wrap:wrap}.who{text-align:left}.mark{width:40px;height:40px}.mark svg{width:24px;height:24px}}
+</style>
+<header class="bar">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M3 11c3-3 6-3 8 0s5 3 8 0 6-3 8 0" fill="none" stroke="#0b3c40" stroke-width="3" stroke-linecap="round"/><path d="M3 19c3-3 6-3 8 0s5 3 8 0 6-3 8 0" fill="none" stroke="#0b3c40" stroke-width="3" stroke-linecap="round" opacity=".55"/></svg></span><h1>Ops Assistant Hub<small>Newbury club · shift checklists, training and how-to</small></h1></div>
+      <div class="who" id="who"></div>
+    </div>
+    <nav id="nav" aria-label="Menu">
+      <a href="#shifts">Shift checklists</a>
+      <a href="#training" id="trainTab">Training</a>
+      <a href="#howto">How-to</a>
+      <a href="#team" id="teamTab" hidden>Team</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main.wrap{padding-bottom:64px}
+.loginv{display:none;width:100%;max-width:420px;margin:0 auto}body.out .loginv{display:block}
+body.out{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body.out main{flex:1;display:flex;align-items:center;justify-content:center;width:100%;padding-block:24px}
+body.out .loginv .card{margin:0}
+#loginMsg:empty{display:none}body.out .view,body.out nav,body.out .status{display:none!important}
+.linkbtn{background:none;border:0;color:var(--aqua);font-weight:600;text-decoration:underline;padding:4px;min-height:32px}
+.view{display:none;padding-top:8px}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:10px 14px;border-radius:9px;font-weight:600;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--teal);color:var(--card)}
+input[type=date],input[type=text],input[type=search],input[type=password],input:not([type]),select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{width:100%;min-height:96px;resize:vertical}
+select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%237f9a9b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px 8px}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;background:var(--teal);color:var(--card)}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn.warn{background:var(--coral);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.gauge{display:flex;align-items:center;gap:18px;margin-top:16px}
+.gauge .num{font:700 clamp(40px,8vw,56px)/1 Outfit,sans-serif;white-space:nowrap}
+.gauge .num span{font-size:.45em;color:var(--mute);font-weight:600}
+.meter{flex:1;height:14px;background:var(--okbg);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .4s ease}
+.ticks{list-style:none;margin:8px 0 0;padding:0}
+.ticks li{border-bottom:1px solid var(--line)}
+.ticks li:last-child{border:0}
+.tick{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:14px 4px;min-height:56px}
+.box{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center}
+.done .box{background:var(--teal);border-color:var(--teal)}
+.done .box::after{content:"";width:12px;height:7px;border:3px solid var(--card);border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
+.done .lbl{color:var(--mute);text-decoration:line-through}
+.tick time{margin-left:auto;font-size:14px;color:var(--mute);white-space:nowrap}
+.muted{color:var(--mute);font-size:14px}
+.h2{font-size:22px;margin-top:24px}
+.list{list-style:none;padding:0;margin:8px 0 0}
+.list li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.pill{font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;background:var(--okbg);color:var(--ok);white-space:nowrap}
+.pill.todo{background:none;border:1px solid var(--coral);color:var(--coral)}
+</style>
+<main class="wrap">
+<div class="status" id="status" role="status"></div>
+<section id="v-login" class="loginv">
+  <form class="card form" id="loginForm" autocomplete="off">
+    <h2 style="font-size:28px">Log in</h2>
+    <p class="muted" style="margin:0">Use your username and 5-digit PIN. Log out when you finish on a shared device.</p>
+    <label>Username<input type="text" id="lu" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="30" required></label>
+    <label>PIN<input type="password" id="lp" inputmode="numeric" pattern="[0-9]*" maxlength="5" required></label>
+    <button class="btn" type="submit">Log in</button>
+    <p id="loginMsg" role="alert" style="margin:0;color:var(--coral);font-weight:600;min-height:1.5em"></p>
+  </form>
+</section>
+
+<section class="view" id="v-shifts">
+  <div class="row" style="justify-content:space-between">
+    <div class="seg" id="shiftSeg" role="group" aria-label="Shift">
+      <button data-type="open">Opening</button><button data-type="mid">Mid-shift</button><button data-type="close">Closing</button>
+    </div>
+    <label class="row" style="gap:8px"><span class="muted">Date</span><input type="date" id="shiftDate"></label>
+  </div>
+  <div class="card">
+    <h2 id="shiftTitle" style="font-size:26px">Opening checklist</h2>
+    <div class="gauge"><div class="num" id="shiftNum">0<span>/9</span></div><div class="meter"><i id="shiftMeter" style="width:0"></i></div></div>
+    <ul class="ticks" id="shiftList"></ul>
+    <label for="shiftNotes"><h3 style="font-size:18px;margin-top:14px">Shift notes</h3><span class="muted">Pool test results, issues, anything to hand over.</span></label>
+    <textarea id="shiftNotes" style="margin-top:8px"></textarea>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <span class="muted" id="shiftDone"></span>
+      <button class="btn" id="completeBtn">Mark shift complete</button>
+    </div>
+  </div>
+  <h2 class="h2">My recent shifts</h2>
+  <ul class="list" id="recent"><li class="muted">No shifts saved yet.</li></ul>
+</section>
+
+<style>
+.tsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-top:16px}
+.tsum>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tsum b{display:block;font:700 28px/1.1 Outfit,sans-serif}
+.tsum .meter{height:8px;margin-top:8px}
+.trow{padding:14px 0;border-bottom:1px solid var(--line)}
+.trow:last-child{border:0}
+.trow p{margin:0 0 8px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px dashed var(--line);background:none;border-radius:10px;padding:8px 12px;min-height:44px;font-size:14px;text-align:left}
+.chip.set{border:1.5px solid var(--teal);background:var(--okbg);color:var(--ok)}
+.chip small{display:block;font-size:12px;color:var(--mute)}
+.chip:disabled{cursor:not-allowed;opacity:.6}
+.editor{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:12px;border-radius:12px;background:var(--okbg)}
+.editor input{width:auto;flex:1 1 140px}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--okbg);border-radius:12px;padding:10px 14px;margin-top:12px}
+.key{font-size:14px;color:var(--mute);margin-top:12px}
+</style>
+<section class="view" id="v-training">
+  <div id="trainBanner"></div>
+  <h2 style="font-size:28px;margin-top:10px" id="trainTitle">My training record</h2>
+  <p class="key"><b>Shown</b> = trainer demonstrated it. <b>Practised</b> = done with the trainer present. <b>Competent</b> = done unaided to club standard, signed off by a manager. Target: everything competent within the first month.</p>
+  <div class="tsum" id="tsum"></div>
+  <div id="tbody"></div>
+</section>
+
+<style>
+.search{width:100%;margin-top:6px}
+.guide h3{font-size:19px}
+.guide ol{margin:10px 0 0;padding-left:22px}
+.guide ol li{margin:4px 0}
+.gmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:4px;font-weight:600;font-size:14px}
+</style>
+<section class="view" id="v-howto">
+  <div class="row" style="justify-content:space-between;margin-top:8px">
+    <h2 style="font-size:28px">How-to guides</h2>
+    <button class="btn" id="addGuide" hidden>Add a guide</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="Search guides, e.g. pool cover" aria-label="Search guides">
+  <div id="gform"></div>
+  <div id="guides"><p class="muted">Loading guides…</p></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+</style>
+<section class="view" id="v-team">
+  <div class="row" style="justify-content:space-between;margin-top:8px">
+    <h2 style="font-size:28px">Team overview</h2>
+    <button class="btn ghost" id="refreshTeam">Refresh</button>
+  </div>
+  <p class="muted">Only managers see this page. Everyone logs in with their username and 5-digit PIN.</p>
+  <h3 class="h2">Managers</h3>
+  <div class="card"><ul class="list" id="mgrList" style="margin:0"><li class="muted">Loading…</li></ul></div>
+  <h3 class="h2">Operations Assistants</h3>
+  <div class="card"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Training</th><th>Last shift</th><th></th></tr></thead><tbody id="teamBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody></table></div>
+  <div class="card form">
+    <h3 style="font-size:20px">Add a team member</h3>
+    <p class="muted" style="margin:0">New Operations Assistants start as new starters and work through the full training record.</p>
+    <div class="row"><input type="text" id="newName" maxlength="60" placeholder="Name, e.g. Sam T" aria-label="Name" style="flex:1 1 180px"><input type="text" id="newUser" maxlength="30" placeholder="Username" aria-label="Username" autocapitalize="off" style="flex:1 1 140px"><input type="password" id="newPin" inputmode="numeric" maxlength="5" placeholder="5-digit PIN" aria-label="PIN" style="flex:0 1 140px"><select id="newRole" aria-label="Role"><option value="assistant">Operations Assistant</option><option value="manager">Manager</option></select><button class="btn" id="addMember">Add</button></div>
+  </div>
+  <div id="teamShifts"></div>
+</section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="db.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmtD=s=>{if(!s)return'';const d=new Date(s+'T12:00:00');return isNaN(d)?String(s):d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+
+const SHIFTS={
+ open:{name:'Opening',items:[['o1','Turn on TVs in the clubroom'],['o2','Turn on business bar lights (switch under table 37)'],['o3','Turn on gym equipment'],['o4','Turn on gym music and TVs'],['o5','Turn on spa facility'],['o6','Complete opening pool tests and record results'],['o7','Remove outdoor pool cover'],['o8','Remove outdoor jacuzzi cover'],['o9','Remove robot hoover from outdoor pool'],['o10','Prime Compliance Checks – complete and hand to duty manager before 10am']]},
+ mid:{name:'Mid-shift',items:[['m1','Top up blue rolls and sprays'],['m2','Maintain gym tidiness'],['m3','Assist other departments'],['m4','Clean poolside and spa areas'],['m5','Hoover tennis courts'],['m6','Leaf blow padel courts'],['m7','Clean scum lines'],['m8','Complete pool tests (every 4 hours for pools, every 2 hours for spa) and record results']]},
+ close:{name:'Closing',items:[['c1','Switch off gym TVs and music'],['c2','Switch off gym equipment'],['c3','Switch off remaining TVs and music'],['c4','Switch off spa'],['c5','Put robot hoover in outdoor pool'],['c6','Operate outdoor pool cover'],['c7','Put on outdoor jacuzzi cover'],['c8','Complete closing pool tests and record results']]}
+};
+const IND=[['i1','Club tour – can identify key areas','Week 1'],['i2','Health and Safety Induction','Week 1'],['i3','Role, reporting arrangements and daily standards explained','Week 1'],['i4','Customer service standards introduced','Week 1'],['i5','Safeguarding – can explain responsibilities and how to report a concern','Week 1'],['i6','Emergency procedures – can explain own role','Week 1'],['i7','Incident reporting process explained','Week 1'],['i8','DBS check started','Week 1'],['i9','DBS check cleared','By week 4'],['i10','All Learning Locker compliance modules completed and passed','Weeks 1–2'],['i11','Learning Locker learning discussed and applied to role','Weeks 1–2']];
+const QUAL=[['q1','In-house AED certificate','Weeks 1–4'],['q2','Swimming Pool Emergency Rescue Award (external)','Weeks 1–4'],['q3','In-house water quality training','Weeks 2–3']];
+const STAGES=[['shown','Shown'],['practised','Practised'],['competent','Competent']];
+const AREAS=['Opening','Mid-shift','Closing','Pool and spa','Safety','Other'];
+const ALLTASKS=[...SHIFTS.open.items,...SHIFTS.mid.items,...SHIFTS.close.items];
+
+const S={db:null,user:null,uid:null,mgr:false,myName:'',view:'shifts',type:'open',date:today(),shift:{done:{},notes:''},unsubShift:null,staff:null,who:null,whoName:'',tdoc:null,team:[],roster:null,procs:null,delMember:null,pinFor:null,unsubStaff:null,recent:[],edit:null,gEdit:null,delAsk:null};
+
+function status(m,bad){const s=$('#status');s.textContent=m||'';s.classList.toggle('bad',!!bad)}
+function errMsg(e){const c=e&&e.code;if(c==='invalid_argument')return'Not saved – this page could not store that change. Try again or tell a manager.';if(c==='quota_exceeded')return'Not saved – storage is full. Ask a manager to tidy old records.';if(c==='revoked')return'Access to this page changed. Reload to continue.';return'Not saved – '+((e&&e.message)||'connection problem, try again.')}
+const initials=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,3).map(w=>w[0].toUpperCase()).join('');
+const rosterOf=rid=>(S.roster||[]).find(r=>r.id===rid)||null;
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'member';
+
+/* one write at a time per document */
+const savers={};
+function saveSet(path,body,delay){const s=savers[path]||(savers[path]={t:0,busy:false,next:null,pending:false});s.next=body;s.pending=true;clearTimeout(s.t);s.t=setTimeout(async()=>{if(s.busy)return;s.busy=true;while(s.next){const b=s.next;s.next=null;try{await S.db.doc(path).set(b);status('Saved '+nowHM())}catch(e){status(errMsg(e),true)}}s.busy=false;s.pending=false},delay??500)}
+const chains={};
+function upd(path,body){chains[path]=(chains[path]||Promise.resolve()).then(()=>S.db.doc(path).update(body)).then(()=>status('Saved '+nowHM()),e=>status(errMsg(e),true));return chains[path]}
+function merge(t,s){for(const k in s){if(s[k]&&typeof s[k]==='object'&&!Array.isArray(s[k])){t[k]=t[k]&&typeof t[k]==='object'?t[k]:{};merge(t[k],s[k])}else t[k]=s[k]}return t}
+
+/* ---------- routing ---------- */
+function go(){if(!S.uid)return;let v=(location.hash||(S.mgr?'#team':'#shifts')).slice(1);if(!['shifts','training','howto','team'].includes(v))v='shifts';if(v==='team'&&!S.mgr)v='shifts';if(v==='training'&&S.mgr&&!S.who)v='team';S.view=v;
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(v==='training')renderTraining();if(v==='team')loadTeam();if(v==='howto')renderGuides();if(v==='shifts')renderShift()}
+addEventListener('hashchange',go);
+
+/* ---------- shifts ---------- */
+const shiftPath=()=>'staff/'+S.uid+'/shifts/'+S.date+'_'+S.type;
+function shiftBody(){return{date:S.date,type:S.type,done:S.shift.done||{},notes:S.shift.notes||'',completedAt:S.shift.completedAt||null}}
+function renderShift(){const sh=SHIFTS[S.type],done=S.shift.done||{},n=sh.items.filter(([id])=>done[id]).length;
+ document.querySelectorAll('#shiftSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===S.type));
+ $('#shiftDate').value=S.date;
+ $('#shiftTitle').textContent=sh.name+' checklist · '+fmtD(S.date);
+ $('#shiftNum').innerHTML=n+'<span>/'+sh.items.length+'</span>';
+ $('#shiftMeter').style.width=(n/sh.items.length*100)+'%';
+ $('#shiftList').innerHTML=sh.items.map(([id,t])=>`<li><button class="tick${done[id]?' done':''}" data-tick="${id}" aria-pressed="${!!done[id]}"><span class="box"></span><span class="lbl">${esc(t)}</span>${done[id]?`<time>${esc(done[id])}</time>`:''}</button></li>`).join('');
+ const ta=$('#shiftNotes');if(document.activeElement!==ta)ta.value=S.shift.notes||'';
+ $('#shiftDone').textContent=S.shift.completedAt?'Marked complete at '+S.shift.completedAt:(n===sh.items.length?'All tasks ticked.':'');
+ $('#completeBtn').textContent=S.shift.completedAt?'Shift complete ✓':'Mark shift complete';
+ $('#completeBtn').disabled=!S.db||!!S.shift.completedAt}
+function subShift(){if(S.unsubShift)S.unsubShift();S.shift={done:{},notes:''};renderShift();if(!S.db||!S.uid)return;const p=shiftPath();
+ S.unsubShift=S.db.doc(p).onSnapshot(sn=>{if(savers[p]&&savers[p].pending)return;const d=sn.exists?clone(sn.data()):{};S.shift={done:d.done||{},notes:d.notes||'',completedAt:d.completedAt||null};renderShift()},e=>status(errMsg(e),true))}
+async function loadRecent(){if(!S.db||!S.uid)return;try{const q=await S.db.collection('staff/'+S.uid+'/shifts').orderBy('date','desc').limit(10).get();S.recent=q.docs.map(d=>d.data());renderRecent('#recent',S.recent)}catch(e){}}
+function renderRecent(sel,rows){const el=$(sel);if(!rows.length){el.innerHTML='<li class="muted">No shifts saved yet.</li>';return}
+ el.innerHTML=rows.map(r=>{const sh=SHIFTS[r.type];if(!sh)return'';const n=sh.items.filter(([id])=>r.done&&r.done[id]).length;return`<li><span><b>${esc(fmtD(r.date))}</b> · ${esc(sh.name)}${r.notes?`<br><span class="muted">${esc(r.notes)}</span>`:''}</span><span class="pill${n<sh.items.length?' todo':''}">${n}/${sh.items.length}${r.completedAt?' · done '+esc(r.completedAt):''}</span></li>`}).join('')}
+$('#shiftSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.type=b.dataset.type;subShift()});
+$('#shiftDate').addEventListener('change',e=>{if(e.target.value){S.date=e.target.value;subShift()}});
+$('#shiftList').addEventListener('click',e=>{const b=e.target.closest('[data-tick]');if(!b)return;if(!S.db){status('Not connected to the database – ticks can't be saved.',true)}const id=b.dataset.tick;S.shift.done=S.shift.done||{};if(S.shift.done[id])delete S.shift.done[id];else S.shift.done[id]=nowHM();renderShift();if(S.db)saveSet(shiftPath(),shiftBody(),400)});
+$('#shiftNotes').addEventListener('input',e=>{S.shift.notes=e.target.value;if(S.db)saveSet(shiftPath(),shiftBody(),900)});
+$('#completeBtn').addEventListener('click',async()=>{if(!S.db)return;S.shift.completedAt=nowHM();renderShift();saveSet(shiftPath(),shiftBody(),0);const sh=SHIFTS[S.type];const n=sh.items.filter(([id])=>S.shift.done[id]).length;await upd('staff/'+S.uid,{lastShift:{date:S.date,type:S.type,done:n,total:sh.items.length}});setTimeout(loadRecent,800)});
+
+/* ---------- training ---------- */
+const tpath=()=>'staff/'+(S.who||S.uid);
+function counts(d){d=d||{};const t=d.training||{},ind=d.induction||{},q=d.quals||{};return{comp:ALLTASKS.filter(([id])=>t[id]&&t[id].competent).length,ind:IND.filter(([id])=>ind[id]&&ind[id].d).length,q:QUAL.filter(([id])=>q[id]&&q[id].d).length}}
+function stageChip(kind,id,st,label,val,locked){return`<button class="chip${val?' set':''}" data-ed="${kind}|${id}|${st}" ${locked?'disabled title="Signed off by a manager"':''}>${esc(label)}${val?`<small>${esc(fmtD(val.d))}${val.i?' · '+esc(val.i):''}${val.a?' · '+esc(val.a):''}</small>`:`<small>${locked?'Manager sign-off':'Tap to record'}</small>`}</button>`}
+function editorHtml(kind,id,st,val){const isQ=kind==='q';return`<div class="editor"><input type="date" id="edD" value="${esc((val&&val.d)||today())}" aria-label="Date"><input type="text" id="edI" maxlength="40" placeholder="${isQ?'Assessor':'Trainer initials'}" aria-label="${isQ?'Assessor':'Trainer initials'}" value="${esc(isQ?((val&&val.a)||''):((val&&val.i)||initials((rosterOf(S.uid)||{}).name)))}">${isQ?`<label class="row" style="gap:6px"><input type="checkbox" id="edC" ${val&&val.cert?'checked':''}> Certificate on file</label>`:''}<button class="btn" data-edsave>Save</button>${val?'<button class="btn ghost" data-edclear>Clear</button>':''}<button class="btn ghost" data-edcancel>Cancel</button></div>`}
+function renderTraining(){const d=S.tdoc;
+ $('#trainBanner').innerHTML=S.who?`<div class="banner"><span>Viewing <b>${esc(S.whoName||'Team member')}</b>'s record</span><button class="btn ghost" data-back>Back to team overview</button></div>`:'';
+ $('#trainTitle').textContent=S.who?(S.whoName||'Team member')+' – training record':'My training record';
+ if(!d){$('#tsum').innerHTML='';$('#tbody').innerHTML=`<p class="muted">${S.db?'Loading your record…':'Not connected to the database.'}</p>`;return}
+ const r=rosterOf(S.who||S.uid),signed=!!(r&&r.signedOff);
+ const c=signed?{comp:ALLTASKS.length,ind:IND.length,q:QUAL.length}:counts(d),tot=ALLTASKS.length,E=S.edit;
+ const box=(lbl,n,t)=>`<div><span class="muted">${lbl}</span><b>${n}/${t}</b><div class="meter"><i style="width:${n/t*100}%"></i></div></div>`;
+ $('#tsum').innerHTML=box('Tasks competent',c.comp,tot)+box('Induction',c.ind,IND.length)+box('Qualifications',c.q,QUAL.length);
+ const notesCard=`<div class="card"><h3 style="font-size:20px">Manager notes and further practice</h3>${S.mgr?`<p class="muted">Agreed actions, owners and review dates. Saved when you click away.</p><textarea id="mgrNotes">${esc(d.notes||'')}</textarea>`:`<p style="white-space:pre-wrap">${esc(d.notes||'')||'<span class="muted">No notes from your manager yet.</span>'}</p>`}</div>`;
+ if(signed){$('#tbody').innerHTML=`<div class="card"><h3 style="font-size:22px">Fully signed off <span class="pill">Complete</span></h3><p style="margin:8px 0 0">Induction, all qualifications and every opening, mid-shift and closing task are signed off as competent. There is nothing more to complete.</p></div>`+notesCard;return}
+ const t=d.training||{},ind=d.induction||{},q=d.quals||{};
+ const isE=(k,id,st)=>E&&E.kind===k&&E.id===id&&E.st===st;
+ let h=`<div class="card"><h3 style="font-size:20px">Induction and compliance</h3>`+IND.map(([id,txt,tm])=>{const v=ind[id]&&ind[id].d?ind[id]:null;return`<div class="trow"><p>${esc(txt)} <span class="muted">· ${esc(tm)}</span></p><div class="chips">${stageChip('ind',id,'x','Completed',v,false)}</div>${isE('ind',id,'x')?editorHtml('ind',id,'x',v):''}</div>`}).join('')+`</div>`;
+ h+=`<div class="card"><h3 style="font-size:20px">Qualifications</h3>`+QUAL.map(([id,txt,tm])=>{const v=q[id]&&q[id].d?q[id]:null;return`<div class="trow"><p>${esc(txt)} <span class="muted">· ${esc(tm)}</span>${v&&v.cert?' <span class="pill">Certificate on file</span>':''}</p><div class="chips">${stageChip('q',id,'x','Achieved',v,false)}</div>${isE('q',id,'x')?editorHtml('q',id,'x',v):''}</div>`}).join('')+`</div>`;
+ for(const k of ['open','mid','close']){h+=`<div class="card"><h3 style="font-size:20px">${SHIFTS[k].name} tasks</h3>`+SHIFTS[k].items.map(([id,txt])=>{const r=t[id]||{};return`<div class="trow"><p>${esc(txt)}</p><div class="chips">${STAGES.map(([st,lb])=>stageChip('t',id,st,lb,r[st]&&r[st].d?r[st]:null,st==='competent'&&!S.mgr)).join('')}</div>${STAGES.map(([st])=>isE('t',id,st)?editorHtml('t',id,st,r[st]&&r[st].d?r[st]:null):'').join('')}</div>`}).join('')+`</div>`}
+ $('#tbody').innerHTML=h+notesCard}
+$('#v-training').addEventListener('click',async e=>{
+ if(e.target.closest('[data-back]')){S.who=null;S.tdoc=S.staff;S.edit=null;location.hash='#team';return}
+ const ch=e.target.closest('[data-ed]');if(ch){const[kind,id,st]=ch.dataset.ed.split('|');S.edit=(S.edit&&S.edit.kind===kind&&S.edit.id===id&&S.edit.st===st)?null:{kind,id,st};renderTraining();const f=$('#edI');if(f)f.focus();return}
+ if(e.target.closest('[data-edcancel]')){S.edit=null;renderTraining();return}
+ const save=e.target.closest('[data-edsave]'),clr=e.target.closest('[data-edclear]');if(!save&&!clr)return;if(!S.db||!S.tdoc)return;
+ const{kind,id,st}=S.edit;let val=null;if(save){const dd=$('#edD').value||today(),ii=$('#edI').value.trim();val=kind==='q'?{d:dd,a:ii,cert:$('#edC').checked}:{d:dd,i:ii}}
+ const patch=kind==='t'?{training:{[id]:{[st]:val}}}:kind==='ind'?{induction:{[id]:val}}:{quals:{[id]:val}};
+ merge(S.tdoc,patch);S.edit=null;renderTraining();await upd(tpath(),patch)});
+$('#v-training').addEventListener('change',e=>{if(e.target.id==='mgrNotes'&&S.tdoc){S.tdoc.notes=e.target.value;upd(tpath(),{notes:e.target.value})}});
+
+/* ---------- how-to ---------- */
+function renderGuides(){const el=$('#guides');$('#addGuide').hidden=!S.mgr;
+ if(S.procs===null){el.innerHTML=`<p class="muted">${S.db?'Loading guides…':'Not connected to the database.'}</p>`;return}
+ const q=$('#q').value.trim().toLowerCase();
+ const list=S.procs.filter(g=>!q||(g.title+' '+(g.steps||[]).join(' ')+' '+g.area).toLowerCase().includes(q));
+ if(!list.length){el.innerHTML=`<div class="card"><p class="muted">${q?'No guides match that search.':'No guides yet.'+(S.mgr?' Use “Add a guide” to write the first one.':' A manager can add them.')}</p></div>`;return}
+ el.innerHTML=AREAS.map(a=>{const g=list.filter(x=>(AREAS.includes(x.area)?x.area:'Other')===a);if(!g.length)return'';return`<h3 class="h2" style="font-size:19px">${esc(a)}</h3>`+g.map(x=>`<div class="card guide"><div class="gmeta"><h3>${esc(x.title)}</h3>${S.mgr?`<span class="row" style="gap:6px"><button class="btn ghost" data-gedit="${esc(x.id)}">Edit</button>${S.delAsk===x.id?`<button class="btn warn" data-gdelok="${esc(x.id)}">Confirm delete</button>`:`<button class="btn ghost" data-gdel="${esc(x.id)}">Delete</button>`}</span>`:''}</div><ol>${(x.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${x.updated?`<p class="muted" style="margin:10px 0 0">Updated ${esc(fmtD(x.updated))}</p>`:''}</div>`).join('')}).join('')}
+function renderGForm(){const g=S.gEdit;if(!g){$('#gform').innerHTML='';return}
+ $('#gform').innerHTML=`<div class="card form"><h3 style="font-size:20px">${g.id?'Edit guide':'New guide'}</h3><label>Title<input type="text" id="gT" maxlength="120" value="${esc(g.title||'')}"></label><label>Area<select id="gA">${AREAS.map(a=>`<option${a===g.area?' selected':''}>${a}</option>`).join('')}</select></label><label>Steps – one per line<textarea id="gS" style="min-height:160px">${esc((g.steps||[]).join('\n'))}</textarea></label><div class="row"><button class="btn" data-gsave>Save guide</button><button class="btn ghost" data-gcancel>Cancel</button></div></div>`;$('#gT').focus()}
+$('#q').addEventListener('input',renderGuides);
+$('#addGuide').addEventListener('click',()=>{S.gEdit={title:'',area:'Opening',steps:[]};renderGForm()});
+$('#v-howto').addEventListener('click',async e=>{const t=e.target;
+ if(t.closest('[data-gcancel]')){S.gEdit=null;renderGForm();return}
+ const ed=t.closest('[data-gedit]');if(ed){S.gEdit=clone(S.procs.find(x=>x.id===ed.dataset.gedit));renderGForm();scrollTo({top:0,behavior:'smooth'});return}
+ const dl=t.closest('[data-gdel]');if(dl){S.delAsk=dl.dataset.gdel;renderGuides();return}
+ const ok=t.closest('[data-gdelok]');if(ok){S.delAsk=null;try{await S.db.doc('procedures/'+ok.dataset.gdelok).delete();status('Guide deleted')}catch(err){status(errMsg(err),true)}return}
+ if(t.closest('[data-gsave]')){const title=$('#gT').value.trim();if(!title){status('Give the guide a title.',true);return}
+  const body={title,area:$('#gA').value,steps:$('#gS').value.split('\n').map(s=>s.trim()).filter(Boolean),updated:today(),order:(S.gEdit.order??Date.now())};
+  try{const ref=S.gEdit.id?S.db.doc('procedures/'+S.gEdit.id):S.db.collection('procedures').doc();await ref.set(body);S.gEdit=null;renderGForm();status('Guide saved')}catch(err){status(errMsg(err),true)}}});
+
+/* ---------- team (managers) ---------- */
+async function loadTeam(){if(!S.mgr||!S.db)return;renderTeam();try{const q=await S.db.collection('staff').get();S.team=q.docs.map(d=>Object.assign({id:d.id},clone(d.data())));renderTeam()}catch(e){status(errMsg(e),true)}}
+const recOf=rid=>S.team.find(m=>m.id===rid)||null;
+function renderTeam(){if(S.view!=='team')return;const R=S.roster;
+ if(!R){$('#mgrList').innerHTML='<li class="muted">Loading…</li>';return}
+ const mgrs=R.filter(r=>r.role==='manager'),ops=R.filter(r=>r.role!=='manager');
+ const del=r=>r.id===S.uid?'':S.delMember===r.id?`<button class="btn warn" data-mdelok="${esc(r.id)}">Confirm remove</button>`:`<button class="btn ghost" data-mdel="${esc(r.id)}">Remove</button>`;
+ const pinBtn=r=>S.pinFor===r.id?`<span class="row" style="gap:6px"><input type="password" inputmode="numeric" maxlength="5" id="resetPin" placeholder="New 5-digit PIN" aria-label="New PIN for ${esc(r.name)}" style="width:150px"><button class="btn" data-pinok="${esc(r.id)}">Save PIN</button></span>`:`<button class="btn ghost" data-pin="${esc(r.id)}">Reset PIN</button>`;
+ $('#mgrList').innerHTML=mgrs.length?mgrs.map(r=>`<li><span><b>${esc(r.name)}</b> <span class="muted">· ${esc(r.username||'')}</span></span><span class="row" style="gap:6px"><span class="pill">Full overview</span>${pinBtn(r)}${del(r)}</span></li>`).join(''):'<li class="muted">No managers listed.</li>';
+ $('#teamBody').innerHTML=ops.length?ops.map(r=>{const m=recOf(r.id),c=counts(m),ls=m&&m.lastShift;
+  const tr=r.signedOff?'<span class="pill">Fully signed off</span>':`<span class="pill todo">New starter</span><br><span class="muted">${c.comp}/${ALLTASKS.length} tasks · ${c.ind}/${IND.length} induction · ${c.q}/${QUAL.length} quals</span>`;
+  return`<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.username||'')}</td><td>${tr}</td><td>${ls&&SHIFTS[ls.type]?esc(fmtD(ls.date)+' · '+SHIFTS[ls.type].name+' '+ls.done+'/'+ls.total):'–'}</td><td><span class="row" style="gap:6px"><button class="btn" data-tr="${esc(r.id)}">Training</button><button class="btn ghost" data-sh="${esc(r.id)}">Shifts</button><button class="btn ghost" data-so="${esc(r.id)}">${r.signedOff?'Mark as new starter':'Mark fully signed off'}</button>${pinBtn(r)}${del(r)}</span></td></tr>`}).join(''):'<tr><td colspan="5" class="muted">No Operations Assistants listed yet.</td></tr>'}
+$('#refreshTeam').addEventListener('click',loadTeam);
+$('#newName').addEventListener('input',e=>{$('#newUser').value=slug(e.target.value).replace(/-/g,'')});
+$('#addMember').addEventListener('click',async()=>{const name=$('#newName').value.trim(),user=$('#newUser').value.trim().toLowerCase(),pin=$('#newPin').value.trim(),role=$('#newRole').value;
+ if(!name||!user){status('Type a name and username first.',true);return}if(!/^\d{5}$/.test(pin)){status('The PIN must be 5 digits.',true);return}
+ if(S.roster.some(r=>(r.username||'').toLowerCase()===user)){status('That username is already taken.',true);return}
+ let id=slug(name),n=2;while(rosterOf(id))id=slug(name)+'-'+n++;
+ try{await S.db.doc('roster/'+id).set({name,username:user,role,signedOff:false,order:Date.now(),pinHash:await hashPin(user,pin)});['#newName','#newUser','#newPin'].forEach(s=>$(s).value='');status(name+' added – username '+user)}catch(e){status(errMsg(e),true)}});
+$('#v-team').addEventListener('click',async e=>{const t=e.target;
+ const tr=t.closest('[data-tr]');if(tr){const r=rosterOf(tr.dataset.tr);let m=recOf(r.id);if(!m){m={id:r.id,training:{},induction:{},quals:{},notes:''};try{await S.db.doc('staff/'+r.id).set({training:{},induction:{},quals:{},notes:''});S.team.push(m)}catch(err){status(errMsg(err),true);return}}S.who=r.id;S.whoName=r.name;S.tdoc=m;S.edit=null;location.hash='#training';return}
+ const sh=t.closest('[data-sh]');if(sh){const r=rosterOf(sh.dataset.sh);$('#teamShifts').innerHTML=`<h2 class="h2">${esc(r.name)} – recent shifts</h2><ul class="list" id="tsList"><li class="muted">Loading…</li></ul>`;try{const q=await S.db.collection('staff/'+r.id+'/shifts').orderBy('date','desc').limit(20).get();renderRecent('#tsList',q.docs.map(d=>d.data()))}catch(err){status(errMsg(err),true)}return}
+ const so=t.closest('[data-so]');if(so){const r=rosterOf(so.dataset.so);try{await S.db.doc('roster/'+r.id).update({signedOff:!r.signedOff});status(r.name+(r.signedOff?' marked as a new starter':' marked fully signed off'))}catch(err){status(errMsg(err),true)}return}
+ const pb=t.closest('[data-pin]');if(pb){S.pinFor=pb.dataset.pin;renderTeam();const f=$('#resetPin');if(f)f.focus();return}
+ const pk=t.closest('[data-pinok]');if(pk){const r=rosterOf(pk.dataset.pinok),pin=$('#resetPin').value.trim();if(!/^\d{5}$/.test(pin)){status('The PIN must be 5 digits.',true);return}try{await S.db.doc('roster/'+r.id).update({pinHash:await hashPin(r.username,pin)});S.pinFor=null;renderTeam();status('PIN changed for '+r.name)}catch(err){status(errMsg(err),true)}return}
+ const md=t.closest('[data-mdel]');if(md){S.delMember=md.dataset.mdel;renderTeam();return}
+ const mo=t.closest('[data-mdelok]');if(mo){S.delMember=null;try{await S.db.doc('roster/'+mo.dataset.mdelok).delete();status('Removed from the team list')}catch(err){status(errMsg(err),true)}}});
+
+/* ---------- login ---------- */
+async function hashPin(user,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(user).toLowerCase()+':'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const store={get(){try{return sessionStorage.getItem('opsUser')}catch(e){return null}},set(v){try{v?sessionStorage.setItem('opsUser',v):sessionStorage.removeItem('opsUser')}catch(e){}}};
+let fails=0,lockUntil=0;
+function setWho(){const r=rosterOf(S.uid);$('#who').innerHTML=r?`<b>${esc(r.name)}</b>${S.mgr?'Manager':'Operations Assistant'} · <button class="linkbtn" id="logout">Log out</button>`:''}
+function showApp(on){document.body.classList.toggle('out',!on)}
+async function login(e){e.preventDefault();const msg=$('#loginMsg');if(Date.now()<lockUntil){msg.textContent='Too many tries – wait 30 seconds.';return}
+ const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value.trim();if(!S.roster){msg.textContent='Still loading – try again in a moment.';return}
+ const r=S.roster.find(x=>(x.username||'').toLowerCase()===u);
+ if(!r||!r.pinHash||r.pinHash!==await hashPin(u,p)){fails++;if(fails>=5){lockUntil=Date.now()+30000;fails=0}msg.textContent='Username or PIN not recognised.';$('#lp').value='';return}
+ fails=0;msg.textContent='';$('#lp').value='';store.set(r.id);startAs(r)}
+function startAs(r){S.uid=r.id;S.mgr=r.role==='manager';S.who=null;S.edit=null;S.staff=null;S.tdoc=null;
+ $('#teamTab').hidden=!S.mgr;$('#trainTab').hidden=S.mgr;setWho();showApp(true);
+ if(S.unsubStaff)S.unsubStaff();let made=false;
+ S.unsubStaff=S.db.doc('staff/'+r.id).onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata.fromCache&&!made){made=true;S.db.doc('staff/'+r.id).set({training:{},induction:{},quals:{},notes:''}).catch(e=>status(errMsg(e),true))}return}
+  S.staff=clone(sn.data());if(!S.who&&!S.edit)S.tdoc=S.staff;if(S.view==='training'&&!S.edit)renderTraining()},e=>status(errMsg(e),true));
+ location.hash=S.mgr?'#team':'#shifts';subShift();loadRecent();go()}
+function logout(){store.set(null);if(S.unsubStaff)S.unsubStaff();if(S.unsubShift)S.unsubShift();Object.assign(S,{uid:null,mgr:false,who:null,staff:null,tdoc:null,team:[],recent:[],edit:null});$('#who').innerHTML='';$('#teamShifts').innerHTML='';showApp(false);$('#lu').value='';$('#lu').focus()}
+$('#loginForm').addEventListener('submit',login);
+document.addEventListener('click',e=>{if(e.target.closest('#logout'))logout()});
+
+/* ---------- start ---------- */
+showApp(false);
+(async()=>{
+ let db=null;try{db=window.opsDb?await window.opsDb():null}catch(e){db=null}S.db=db;
+ if(!db){$('#loginMsg').textContent='The hub is not connected to its database yet. A manager needs to add the Supabase details to config.js.';return}
+ const timer=setTimeout(()=>{if(!S.roster)$('#loginMsg').textContent='Still connecting…'},10000);
+ db.collection('roster').onSnapshot(q=>{clearTimeout(timer);const first=!S.roster;S.roster=q.docs.map(d=>Object.assign({id:d.id},clone(d.data()))).sort((a,b)=>(a.order||0)-(b.order||0));
+  if(first){const saved=store.get(),r=saved&&rosterOf(saved);if(r)startAs(r);else if($('#loginMsg').textContent==='Still connecting…')$('#loginMsg').textContent=''}
+  else if(S.uid&&!rosterOf(S.uid))logout();else{setWho();renderTeam();if(S.view==='training'&&!S.edit)renderTraining()}},e=>{clearTimeout(timer);$('#loginMsg').textContent=errMsg(e)});
+ db.collection('procedures').onSnapshot(q=>{S.procs=q.docs.map(d=>Object.assign({id:d.id},clone(d.data()))).sort((a,b)=>(a.order||0)-(b.order||0));if(S.view==='howto')renderGuides()},e=>status(errMsg(e),true));
+})();
+}
+</script>
+</body>
+</html>
