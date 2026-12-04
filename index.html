@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ops Assistant Hub</title>
-<meta name="app-version" content="202612040118">
+<meta name="app-version" content="202612040129">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -225,12 +225,17 @@ td.acts .btn{margin-left:6px}
 
 .pinrow{display:inline-flex;gap:6px;align-items:center}
 #whoFoot{display:none}
+@media(max-width:380px){.top h1{font-size:20px}.top small{font-size:13px}.bar .logout{padding:6px 10px!important;font-size:13px}.brand{gap:10px}}
 @media(max-width:600px){
- .bar .who{display:none!important}
+ .top{flex-wrap:nowrap!important;align-items:flex-start}
+ .bar .who{width:auto!important;flex:none;background:none!important;border:0!important;padding:0!important}
+ .bar .who .me{display:none!important}
+ .bar .logout{min-height:40px;padding:8px 14px}
+ #recent li:last-child{border-bottom:0}
  body:not(.out) #whoFoot{display:block;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
  .foot{border-top:1px solid var(--line);padding-top:18px;display:grid;gap:8px}
  .foot>.muted{font-size:13px;font-weight:600}
- .footrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+ .footrow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
  .footrow b{font-size:17px}
  main.wrap{padding-bottom:28px}
 }
@@ -254,9 +259,9 @@ td.acts .btn{margin-left:6px}
 </main>
 <footer class="wrap" id="whoFoot"></footer>
 
-<script src="config.js?v=202612040118"></script>
+<script src="config.js?v=202612040129"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="db.js?v=202612040118"></script>
+<script src="db.js?v=202612040129"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -390,7 +395,7 @@ $('#v-team').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='r
 const store={get(){try{return sessionStorage.getItem('opsToken')}catch(e){return null}},set(v){try{v?sessionStorage.setItem('opsToken',v):sessionStorage.removeItem('opsToken')}catch(e){}}};
 function setWho(){const r=rosterOf(S.uid)||S.me,role=S.mgr?'Manager':'Operations Assistant';
  $('#who').innerHTML=r?`<span class="me"><b>${esc(r.name)}</b><span class="role">${role}</span></span><button class="logout" data-logout>Log out</button>`:'';
- $('#whoFoot').innerHTML=r?`<div class="foot"><span class="muted">Logged in as</span><div class="footrow"><span><b>${esc(r.name)}</b><span class="muted"> · ${role}</span></span><button class="btn ghost" data-logout>Log out</button></div></div>`:''}
+ $('#whoFoot').innerHTML=r?`<div class="foot"><span class="muted">Logged in as</span><div class="footrow"><b>${esc(r.name)}</b><span class="muted">${role}</span></div></div>`:''}
 function showApp(on){document.body.classList.toggle('out',!on)}
 async function login(e){e.preventDefault();const msg=$('#loginMsg'),btn=$('#loginForm button');
  if(!S.db){msg.textContent='The hub is not connected to its database yet.';return}
