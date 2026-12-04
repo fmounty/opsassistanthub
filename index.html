@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ops Assistant Hub</title>
-<meta name="app-version" content="202612040107">
+<meta name="app-version" content="202612040116">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -212,6 +212,16 @@ td.acts .btn{margin-left:6px}
 }
 
 .pinrow{display:inline-flex;gap:6px;align-items:center}
+#whoFoot{display:none}
+@media(max-width:600px){
+ .bar .who{display:none!important}
+ body:not(.out) #whoFoot{display:block;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+ .foot{border-top:1px solid var(--line);padding-top:18px;display:grid;gap:8px}
+ .foot>.muted{font-size:13px;font-weight:600}
+ .footrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+ .footrow b{font-size:17px}
+ main.wrap{padding-bottom:28px}
+}
 </style>
 <section class="view" id="v-team">
   <div class="row" style="justify-content:space-between;margin-top:8px">
@@ -230,10 +240,11 @@ td.acts .btn{margin-left:6px}
   </div>
 </section>
 </main>
+<footer class="wrap" id="whoFoot"></footer>
 
-<script src="config.js?v=202612040107"></script>
+<script src="config.js?v=202612040116"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="db.js?v=202612040107"></script>
+<script src="db.js?v=202612040116"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -364,7 +375,9 @@ $('#v-team').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='r
 
 
 const store={get(){try{return sessionStorage.getItem('opsToken')}catch(e){return null}},set(v){try{v?sessionStorage.setItem('opsToken',v):sessionStorage.removeItem('opsToken')}catch(e){}}};
-function setWho(){const r=rosterOf(S.uid)||S.me;$('#who').innerHTML=r?`<span class="me"><b>${esc(r.name)}</b><span class="role">${S.mgr?'Manager':'Operations Assistant'}</span></span><button class="logout" id="logout">Log out</button>`:''}
+function setWho(){const r=rosterOf(S.uid)||S.me,role=S.mgr?'Manager':'Operations Assistant';
+ $('#who').innerHTML=r?`<span class="me"><b>${esc(r.name)}</b><span class="role">${role}</span></span><button class="logout" data-logout>Log out</button>`:'';
+ $('#whoFoot').innerHTML=r?`<div class="foot"><span class="muted">Logged in as</span><div class="footrow"><span><b>${esc(r.name)}</b><span class="muted"> · ${role}</span></span><button class="btn ghost" data-logout>Log out</button></div></div>`:''}
 function showApp(on){document.body.classList.toggle('out',!on)}
 async function login(e){e.preventDefault();const msg=$('#loginMsg'),btn=$('#loginForm button');
  if(!S.db){msg.textContent='The hub is not connected to its database yet.';return}
@@ -382,9 +395,9 @@ function startAs(me){S.me={id:me.member_id,name:me.name||''};S.uid=me.member_id;
  if(!['#shifts','#howto','#team'].includes(location.hash))location.hash='#shifts';subShift();loadRecent();go()}
 function logout(msg){store.set(null);[S.unsubShift,S.unsubRoster,S.unsubProcs,S.unsubCl].forEach(f=>f&&f());if(S.db)S.db.logout();
  Object.assign(S,{uid:null,me:null,mgr:false,recent:[],roster:null,procs:null,cl:null,clEdit:null,pinFor:null,delMember:null,gEdit:null,delAsk:null});
- $('#who').innerHTML='';status('');showApp(false);$('#loginMsg').textContent=msg||'';$('#lu').value='';$('#lu').focus()}
+ $('#who').innerHTML='';$('#whoFoot').innerHTML='';status('');showApp(false);$('#loginMsg').textContent=msg||'';$('#lu').value='';$('#lu').focus()}
 $('#loginForm').addEventListener('submit',login);
-document.addEventListener('click',e=>{if(e.target.closest('#logout'))logout()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-logout]'))logout()});
 
 /* ---------- start ---------- */
 showApp(false);
