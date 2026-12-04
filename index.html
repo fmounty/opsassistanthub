@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ops Assistant Hub</title>
-<meta name="app-version" content="202612040003">
+<meta name="app-version" content="202612040006">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -84,7 +84,8 @@ main.wrap{padding-bottom:64px}
 body.out{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 body.out main{flex:1;display:flex;align-items:center;justify-content:center;width:100%;padding-block:24px}
 body.out .loginv .card{margin:0}
-#loginMsg:empty{display:none}body.out .view,body.out nav,body.out .status{display:none!important}
+#loginMsg:empty{display:none}
+@media(max-width:600px){body.out main{align-items:flex-start;padding-top:28px}}body.out .view,body.out nav,body.out .status{display:none!important}
 .linkbtn{background:none;border:0;color:var(--aqua);font-weight:600;text-decoration:underline;padding:4px;min-height:32px}
 .view{display:none;padding-top:8px}.view.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
@@ -256,9 +257,9 @@ tr.manage td>.row{gap:10px!important;background:var(--okbg);border-radius:12px;p
 </section>
 </main>
 
-<script src="config.js?v=202612040003"></script>
+<script src="config.js?v=202612040006"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="db.js?v=202612040003"></script>
+<script src="db.js?v=202612040006"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
