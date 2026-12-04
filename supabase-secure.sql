@@ -7,8 +7,8 @@
 --   * Everything goes through the functions below, which check the person's login every time.
 --   * PIN checks happen inside the database; PIN hashes are never sent to the browser.
 --   * 5 wrong PINs locks that username for 5 minutes.
---   * Assistants can only see and change their own records; managers can see everyone's.
---   * Removing a team member deletes their training and shift records too.
+--   * Checklist ticks are private to each person. Managers edit guides, checklists and the team list.
+--   * Removing a team member deletes their checklist history too.
 --   * Shift records older than 12 months are cleared automatically.
 
 create extension if not exists pgcrypto with schema extensions;
@@ -78,8 +78,9 @@ returns boolean language sql immutable as $$
   select case
     when p_path = 'roster' or p_path like 'roster/%'         then (not p_write) or p_mgr
     when p_path = 'procedures' or p_path like 'procedures/%' then (not p_write) or p_mgr
-    when p_path = 'staff' or p_path like 'staff/%'           then p_mgr
-                                                               or p_path = 'staff/' || p_member
+    when p_path = 'config' or p_path like 'config/%'         then (not p_write) or p_mgr
+    -- checklist ticks are private: each person only reaches their own
+    when p_path like 'staff/%'                               then p_path = 'staff/' || p_member
                                                                or p_path like 'staff/' || p_member || '/%'
     else false end
 $$;

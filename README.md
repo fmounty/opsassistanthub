@@ -1,18 +1,19 @@
 # Ops Assistant Hub
 
-Shift checklists, training records and how-to guides for the Operations Assistant team at David Lloyd Newbury.
+Shift checklists and how-to guides for the Operations Assistant team at David Lloyd Newbury.
 
-It's a single web page (`index.html`) hosted on GitHub Pages. Its data (team logins, shifts, training and guides) is saved in a free Supabase database.
+It's a single web page (`index.html`) hosted on GitHub Pages. Its data (team logins, checklists and guides) is saved in a free Supabase database.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `index.html` | The app: login, shift checklists, training, how-to and team overview |
+| `index.html` | The app: login, shift checklists, how-to guides and team overview |
 | `db.js` | Connects the app to Supabase |
 | `config.js` | Your Supabase project URL and public key (fill in once) |
 | `supabase-setup.sql` | Creates the database table and loads the how-to guides |
 | `supabase-secure.sql` | Locks the table and adds the login and access-check functions |
+| `supabase-update-2.sql` | Only for databases set up before 4 Dec 2026: removes training records and applies the current access rules |
 
 The team logins are loaded from a separate file, `team-logins-setup.sql`. That file is kept out of this repo on purpose.
 
@@ -32,8 +33,9 @@ GitHub Pages only works on a private repo if you're on GitHub Pro or a paid plan
 - The web page cannot read or write the database directly. Every request goes through database functions that check the person's login first.
 - PINs are checked inside the database and stored only as hashes. Those hashes are never sent to the browser.
 - 5 wrong PINs locks that username for 5 minutes. Logins last 12 hours from last use, or until the person logs out.
-- Operations Assistants can only see and change their own training and shift records. Managers can see everyone's and are the only ones who can edit guides, the team list and PINs.
-- Removing a team member deletes their training and shift records. Shift records older than 12 months are cleared automatically.
+- Each person's checklist ticks are private to them; managers cannot see them either.
+- Managers can add, edit and delete guides, edit the Opening, Mid-shift and Closing checklists, and manage the team list and PINs.
+- Removing a team member deletes their checklist history. Checklist records older than 12 months are cleared automatically.
 - Changes from other devices show up within about 20 seconds.
 
 5-digit PINs are still short, so keep them private and change any that have been shared (Team overview → Manage → Reset PIN). Don't store personal or sensitive information in the hub.
