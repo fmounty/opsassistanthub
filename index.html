@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ops Assistant Hub</title>
-<meta name="app-version" content="202612032351">
+<meta name="app-version" content="202612040003">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -256,9 +256,9 @@ tr.manage td>.row{gap:10px!important;background:var(--okbg);border-radius:12px;p
 </section>
 </main>
 
-<script src="config.js?v=202612032351"></script>
+<script src="config.js?v=202612040003"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="db.js?v=202612032351"></script>
+<script src="db.js?v=202612040003"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -395,35 +395,39 @@ $('#addMember').addEventListener('click',async()=>{const name=$('#newName').valu
  if(!name||!user){status('Type a name and username first.',true);return}if(!/^\d{5}$/.test(pin)){status('The PIN must be 5 digits.',true);return}
  if(S.roster.some(r=>(r.username||'').toLowerCase()===user)){status('That username is already taken.',true);return}
  let id=slug(name),n=2;while(rosterOf(id))id=slug(name)+'-'+n++;
- try{await S.db.doc('roster/'+id).set({name,username:user,role,signedOff:false,order:Date.now(),pinHash:await hashPin(user,pin)});['#newName','#newUser','#newPin'].forEach(s=>$(s).value='');status(name+' added – username '+user)}catch(e){status(errMsg(e),true)}});
+ try{await S.db.doc('roster/'+id).set({name,username:user,role,signedOff:false,order:Date.now()});await S.db.setPin(id,pin);['#newName','#newUser','#newPin'].forEach(s=>$(s).value='');status(name+' added – username '+user)}catch(e){status(errMsg(e),true)}});
 $('#v-team').addEventListener('click',async e=>{const t=e.target;
  const mg=t.closest('[data-manage]');if(mg){S.manageFor=S.manageFor===mg.dataset.manage?null:mg.dataset.manage;S.pinFor=null;S.delMember=null;renderTeam();return}
  const tr=t.closest('[data-tr]');if(tr){const r=rosterOf(tr.dataset.tr);let m=recOf(r.id);if(!m){m={id:r.id,training:{},induction:{},quals:{}};try{await S.db.doc('staff/'+r.id).set({training:{},induction:{},quals:{}});S.team.push(m)}catch(err){status(errMsg(err),true);return}}S.who=r.id;S.whoName=r.name;S.tdoc=m;S.edit=null;location.hash='#training';return}
  const sh=t.closest('[data-sh]');if(sh){const r=rosterOf(sh.dataset.sh);$('#teamShifts').innerHTML=`<h2 class="h2">${esc(r.name)} – recent shifts</h2><ul class="list" id="tsList"><li class="muted">Loading…</li></ul>`;try{const q=await S.db.collection('staff/'+r.id+'/shifts').orderBy('date','desc').limit(20).get();renderRecent('#tsList',q.docs.map(d=>d.data()))}catch(err){status(errMsg(err),true)}return}
  const so=t.closest('[data-so]');if(so){const r=rosterOf(so.dataset.so);try{await S.db.doc('roster/'+r.id).update({signedOff:!r.signedOff});status(r.name+(r.signedOff?' marked as a new starter':' marked fully signed off'))}catch(err){status(errMsg(err),true)}return}
  const pb=t.closest('[data-pin]');if(pb){S.pinFor=pb.dataset.pin;renderTeam();const f=$('#resetPin');if(f)f.focus();return}
- const pk=t.closest('[data-pinok]');if(pk){const r=rosterOf(pk.dataset.pinok),pin=$('#resetPin').value.trim();if(!/^\d{5}$/.test(pin)){status('The PIN must be 5 digits.',true);return}try{await S.db.doc('roster/'+r.id).update({pinHash:await hashPin(r.username,pin)});S.pinFor=null;renderTeam();status('PIN changed for '+r.name)}catch(err){status(errMsg(err),true)}return}
+ const pk=t.closest('[data-pinok]');if(pk){const r=rosterOf(pk.dataset.pinok),pin=$('#resetPin').value.trim();if(!/^\d{5}$/.test(pin)){status('The PIN must be 5 digits.',true);return}try{await S.db.setPin(r.id,pin);S.pinFor=null;renderTeam();status('PIN changed for '+r.name)}catch(err){status(errMsg(err),true)}return}
  const md=t.closest('[data-mdel]');if(md){S.delMember=md.dataset.mdel;renderTeam();return}
- const mo=t.closest('[data-mdelok]');if(mo){S.delMember=null;try{await S.db.doc('roster/'+mo.dataset.mdelok).delete();status('Removed from the team list')}catch(err){status(errMsg(err),true)}}});
+ const mo=t.closest('[data-mdelok]');if(mo){S.delMember=null;try{const gone=mo.dataset.mdelok;await S.db.doc('roster/'+gone).delete();S.team=S.team.filter(m=>m.id!==gone);S.manageFor=null;renderTeam();status('Removed from the team list, along with their training and shift records')}catch(err){status(errMsg(err),true)}}});
 
 /* ---------- login ---------- */
-async function hashPin(user,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(user).toLowerCase()+':'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const store={get(){try{return sessionStorage.getItem('opsUser')}catch(e){return null}},set(v){try{v?sessionStorage.setItem('opsUser',v):sessionStorage.removeItem('opsUser')}catch(e){}}};
-let fails=0,lockUntil=0;
-function setWho(){const r=rosterOf(S.uid);$('#who').innerHTML=r?`<span class="me"><b>${esc(r.name)}</b><span class="role">${S.mgr?'Manager':'Operations Assistant'}</span></span><button class="logout" id="logout">Log out</button>`:''}
+const store={get(){try{return sessionStorage.getItem('opsToken')}catch(e){return null}},set(v){try{v?sessionStorage.setItem('opsToken',v):sessionStorage.removeItem('opsToken')}catch(e){}}};
+function setWho(){const r=rosterOf(S.uid)||S.me;$('#who').innerHTML=r?`<span class="me"><b>${esc(r.name)}</b><span class="role">${S.mgr?'Manager':'Operations Assistant'}</span></span><button class="logout" id="logout">Log out</button>`:''}
 function showApp(on){document.body.classList.toggle('out',!on)}
-async function login(e){e.preventDefault();const msg=$('#loginMsg');if(Date.now()<lockUntil){msg.textContent='Too many tries – wait 30 seconds.';return}
- const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value.trim();if(!S.roster){msg.textContent='Still loading – try again in a moment.';return}
- const r=S.roster.find(x=>(x.username||'').toLowerCase()===u);
- if(!r||!r.pinHash||r.pinHash!==await hashPin(u,p)){fails++;if(fails>=5){lockUntil=Date.now()+30000;fails=0}msg.textContent='Username or PIN not recognised.';$('#lp').value='';return}
- fails=0;msg.textContent='';$('#lp').value='';store.set(r.id);startAs(r)}
-function startAs(r){S.uid=r.id;S.mgr=r.role==='manager';S.who=null;S.edit=null;S.staff=null;S.tdoc=null;
+async function login(e){e.preventDefault();const msg=$('#loginMsg'),btn=$('#loginForm button');
+ if(!S.db){msg.textContent='The hub is not connected to its database yet.';return}
+ const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value.trim();btn.disabled=true;msg.textContent='';
+ try{const me=await S.db.login(u,p);$('#lp').value='';store.set(me.token);startAs(me)}
+ catch(err){msg.textContent=err.code==='locked'?'Too many wrong PINs – this username is locked for 5 minutes.':err.code==='invalid'?'Username or PIN not recognised.':'Could not log in – check your connection and try again.';$('#lp').value=''}
+ finally{btn.disabled=false}}
+function startAs(me){S.me={id:me.member_id,name:me.name||''};S.uid=me.member_id;S.mgr=me.role==='manager';S.who=null;S.edit=null;S.staff=null;S.tdoc=null;S.roster=null;S.procs=null;
  $('#teamTab').hidden=!S.mgr;$('#trainTab').hidden=S.mgr;setWho();showApp(true);
- if(S.unsubStaff)S.unsubStaff();let made=false;
- S.unsubStaff=S.db.doc('staff/'+r.id).onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata.fromCache&&!made){made=true;S.db.doc('staff/'+r.id).set({training:{},induction:{},quals:{}}).catch(e=>status(errMsg(e),true))}return}
+ const db=S.db;[S.unsubStaff,S.unsubRoster,S.unsubProcs].forEach(f=>f&&f());let made=false;
+ S.unsubStaff=db.doc('staff/'+S.uid).onSnapshot(sn=>{if(!sn.exists){if(!made){made=true;db.doc('staff/'+S.uid).set({training:{},induction:{},quals:{}}).catch(e=>status(errMsg(e),true))}return}
   S.staff=clone(sn.data());if(!S.who&&!S.edit)S.tdoc=S.staff;if(S.view==='training'&&!S.edit)renderTraining()},e=>status(errMsg(e),true));
+ S.unsubRoster=db.collection('roster').onSnapshot(q=>{S.roster=q.docs.map(d=>Object.assign({id:d.id},clone(d.data()))).sort((a,b)=>(a.order||0)-(b.order||0));
+  setWho();renderTeam();if(S.view==='training'&&!S.edit)renderTraining()},e=>status(errMsg(e),true));
+ S.unsubProcs=db.collection('procedures').onSnapshot(q=>{S.procs=q.docs.map(d=>Object.assign({id:d.id},clone(d.data()))).sort((a,b)=>(a.order||0)-(b.order||0));if(S.view==='howto')renderGuides()},e=>status(errMsg(e),true));
  location.hash=S.mgr?'#team':'#shifts';subShift();loadRecent();go()}
-function logout(){store.set(null);if(S.unsubStaff)S.unsubStaff();if(S.unsubShift)S.unsubShift();Object.assign(S,{uid:null,mgr:false,who:null,staff:null,tdoc:null,team:[],recent:[],edit:null});$('#who').innerHTML='';$('#teamShifts').innerHTML='';showApp(false);$('#lu').value='';$('#lu').focus()}
+function logout(msg){store.set(null);[S.unsubStaff,S.unsubShift,S.unsubRoster,S.unsubProcs].forEach(f=>f&&f());if(S.db)S.db.logout();
+ Object.assign(S,{uid:null,me:null,mgr:false,who:null,staff:null,tdoc:null,team:[],recent:[],edit:null,roster:null,procs:null,manageFor:null,pinFor:null,delMember:null});
+ $('#who').innerHTML='';$('#teamShifts').innerHTML='';status('');showApp(false);$('#loginMsg').textContent=msg||'';$('#lu').value='';$('#lu').focus()}
 $('#loginForm').addEventListener('submit',login);
 document.addEventListener('click',e=>{if(e.target.closest('#logout'))logout()});
 
@@ -432,11 +436,9 @@ showApp(false);
 (async()=>{
  let db=null;try{db=window.opsDb?await window.opsDb():null}catch(e){db=null}S.db=db;
  if(!db){$('#loginMsg').textContent='The hub is not connected to its database yet. A manager needs to add the Supabase details to config.js.';return}
- const timer=setTimeout(()=>{if(!S.roster)$('#loginMsg').textContent='Still connecting…'},10000);
- db.collection('roster').onSnapshot(q=>{clearTimeout(timer);const first=!S.roster;S.roster=q.docs.map(d=>Object.assign({id:d.id},clone(d.data()))).sort((a,b)=>(a.order||0)-(b.order||0));
-  if(first){const saved=store.get(),r=saved&&rosterOf(saved);if(r)startAs(r);else if($('#loginMsg').textContent==='Still connecting…')$('#loginMsg').textContent=''}
-  else if(S.uid&&!rosterOf(S.uid))logout();else{setWho();renderTeam();if(S.view==='training'&&!S.edit)renderTraining()}},e=>{clearTimeout(timer);$('#loginMsg').textContent=errMsg(e)});
- db.collection('procedures').onSnapshot(q=>{S.procs=q.docs.map(d=>Object.assign({id:d.id},clone(d.data()))).sort((a,b)=>(a.order||0)-(b.order||0));if(S.view==='howto')renderGuides()},e=>status(errMsg(e),true));
+ db.onSignedOut(()=>{if(S.uid)logout('Your session has ended – please log in again.')});
+ const saved=store.get();
+ if(saved){try{const me=await db.resume(saved);if(me)startAs(me);else store.set(null)}catch(e){$('#loginMsg').textContent='Could not reach the hub – check your connection.'}}
 })();
 }
 </script>
