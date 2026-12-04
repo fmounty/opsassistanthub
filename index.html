@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ops Assistant Hub</title>
-<meta name="app-version" content="202612040006">
+<meta name="app-version" content="202612040059">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -113,7 +113,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;background-ima
 .done .box{background:var(--teal);border-color:var(--teal)}
 .done .box::after{content:"";width:12px;height:7px;border:3px solid var(--card);border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
 .done .lbl{color:var(--mute);text-decoration:line-through}
-.tick time{margin-left:auto;font-size:14px;color:var(--mute);white-space:nowrap}
+.tick .lbl{flex:1 1 auto}
+.tick time{flex:none;width:3.4em;text-align:right;font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
 .muted{color:var(--mute);font-size:14px}
 .h2{font-size:22px;margin-top:24px}
 .list{list-style:none;padding:0;margin:8px 0 0}
@@ -257,9 +258,9 @@ tr.manage td>.row{gap:10px!important;background:var(--okbg);border-radius:12px;p
 </section>
 </main>
 
-<script src="config.js?v=202612040006"></script>
+<script src="config.js?v=202612040059"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="db.js?v=202612040006"></script>
+<script src="db.js?v=202612040059"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
