@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ops Assistant Hub</title>
-<meta name="app-version" content="202612040116">
+<meta name="app-version" content="202612040118">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -142,7 +142,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;background-ima
     <div class="row" style="gap:10px"><label class="row" style="gap:8px"><span class="muted">Date</span><input type="date" id="shiftDate"></label><button class="btn ghost" id="editCl" hidden>Edit checklist</button></div>
   </div>
   <div id="clEditor"></div>
-  <div class="card">
+  <div class="card clcard">
+    <button class="pencil" id="editClM" hidden aria-label="Edit checklist"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button>
     <h2 id="shiftTitle" style="font-size:26px">Opening checklist</h2>
     <div class="gauge"><div class="num" id="shiftNum">0<span>/0</span></div><div class="meter"><i id="shiftMeter" style="width:0"></i></div></div>
     <ul class="ticks" id="shiftList"></ul>
@@ -157,6 +158,17 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;background-ima
 
 <style>
 .cledit{display:grid;gap:8px;margin-top:12px}
+.clcard{position:relative}
+.pencil{display:none}
+@media(max-width:600px){
+ #editCl{display:none!important}
+ .pencil:not([hidden]){display:grid;place-items:center;position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
+ .pencil:active{background:rgba(255,255,255,.14)}
+ .clcard:has(.pencil:not([hidden])) #shiftTitle{padding-right:52px}
+}
+:root[data-theme=light] .pencil path,.pencil path{stroke:var(--ink)}
+@media(prefers-color-scheme:dark){.pencil path{stroke:#fff}}
+:root[data-theme=dark] .pencil path{stroke:#fff}
 .clrow{display:flex;gap:6px;align-items:center}
 .clrow input{flex:1 1 auto;min-width:0}
 .icon{flex:none;width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:none;font-size:16px;line-height:1}
@@ -242,9 +254,9 @@ td.acts .btn{margin-left:6px}
 </main>
 <footer class="wrap" id="whoFoot"></footer>
 
-<script src="config.js?v=202612040116"></script>
+<script src="config.js?v=202612040118"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="db.js?v=202612040116"></script>
+<script src="db.js?v=202612040118"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -290,7 +302,7 @@ const shiftPath=()=>'staff/'+S.uid+'/shifts/'+S.date+'_'+S.type;
 function shiftBody(){return{date:S.date,type:S.type,done:S.shift.done||{},completedAt:S.shift.completedAt||null}}
 function renderShift(){const sh=clOf(S.type),done=S.shift.done||{},n=sh.items.filter(([id])=>done[id]).length,tot=sh.items.length;
  document.querySelectorAll('#shiftSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===S.type));
- $('#shiftDate').value=S.date;$('#editCl').hidden=!S.mgr||!!S.clEdit;
+ $('#shiftDate').value=S.date;$('#editCl').hidden=$('#editClM').hidden=!S.mgr||!!S.clEdit;
  $('#shiftTitle').textContent=sh.name+' checklist · '+fmtD(S.date);
  $('#shiftNum').innerHTML=n+'<span>/'+tot+'</span>';
  $('#shiftMeter').style.width=(tot?n/tot*100:0)+'%';
@@ -316,7 +328,8 @@ function renderClEditor(){const el=$('#clEditor'),E=S.clEdit;if(!E||!S.mgr){el.i
  <div class="clrow" style="margin-top:12px"><input type="text" id="clNew" maxlength="200" placeholder="New task"><button class="btn ghost" data-cladd>Add</button></div>
  <div class="row" style="margin-top:14px"><button class="btn" data-clsave>Save checklist</button><button class="btn ghost" data-clcancel>Cancel</button></div></div>`}
 function clKeep(){document.querySelectorAll('[data-clt]').forEach(i=>{S.clEdit[+i.dataset.clt][1]=i.value})}
-$('#editCl').addEventListener('click',()=>{S.clEdit=clone(clOf(S.type).items);renderShift();$('#clEditor').scrollIntoView({behavior:'smooth',block:'start'})});
+function openClEditor(){S.clEdit=clone(clOf(S.type).items);renderShift();$('#clEditor').scrollIntoView({behavior:'smooth',block:'start'})}
+$('#editCl').addEventListener('click',openClEditor);$('#editClM').addEventListener('click',openClEditor);
 $('#clEditor').addEventListener('click',async e=>{const t=e.target,E=S.clEdit;if(!E)return;
  if(t.closest('[data-clcancel]')){S.clEdit=null;renderShift();return}
  clKeep();
